@@ -4,7 +4,7 @@
 
 **拡張機能名**: Markdown to Backlog Converter
 **短縮名**: MD2Backlog
-**バージョン**: 1.0.0
+**バージョン**: 1.0.3
 **カテゴリ**: 開発ツール / 生産性向上
 
 ## 簡単な説明（132文字以内）
@@ -32,8 +32,8 @@ ChatGPTやGitHubなどのMarkdown形式のテキストを、Backlog記法に簡�
 • 見出し（# → *）
 • 太字・斜体・打ち消し線
 • リスト・番号付きリスト・チェックリスト
-• コードブロック（言語指定対応）
-• リンク・引用・水平線
+• コードブロック（Java / C# の言語指定対応、その他は汎用コードブロック）
+• リンク・引用・水平線・テーブル
 
 **使い方**
 1. Markdownテキストをコピー
@@ -60,8 +60,8 @@ Convert Markdown text from ChatGPT, GitHub, and other sources to Backlog notatio
 • Headings (# → *)
 • Bold, italic, strikethrough
 • Lists, numbered lists, checklists
-• Code blocks with language support
-• Links, quotes, horizontal rules
+• Code blocks with Java / C# language support, generic code blocks for others
+• Links, quotes, horizontal rules, tables
 
 **How to Use**
 1. Copy Markdown text

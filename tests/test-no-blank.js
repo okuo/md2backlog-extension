@@ -1,4 +1,6 @@
 // 空改行削除テスト
+const MarkdownToBacklogConverter = require('../src/converter.js');
+
 const testSample = `# 見出し1
 
 ## 見出し2

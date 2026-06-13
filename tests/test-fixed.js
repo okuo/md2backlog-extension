@@ -1,4 +1,6 @@
 // 修正版のテストスクリプト
+const MarkdownToBacklogConverter = require('../src/converter.js');
+
 const testSample = `### 💭 選ぶ際のポイント
 
 \`\`\`bash
@@ -31,5 +33,5 @@ console.log(result);
 console.log("\n=== 期待される結果の確認 ===");
 console.log("1. ### → *** (見出しレベル3)");
 console.log("2. コードブロック内の # コメントが変換されない");
-console.log("3. 4行の空改行が2行に削減される");
+console.log("3. コードブロック外の空改行が削除される");
 console.log("4. インラインコード `md2backlog` → {code}md2backlog{/code}");

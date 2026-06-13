@@ -1,4 +1,6 @@
-// テスト用スクリプト：ブラウザのコンソールで実行
+// テスト用スクリプト
+const MarkdownToBacklogConverter = require('../src/converter.js');
+
 const testSample = `Chrome拡張のフォルダ名候補をいくつか考えてみました：
 
 ## **シンプル系**
