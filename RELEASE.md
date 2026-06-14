@@ -1,108 +1,76 @@
-# GitHub Release 作成手順
+# リリース手順と記録
 
-## 🚀 GitHub Releasesでの配布手順
+## v1.0.3 Chrome Web Store 審査提出
 
-### 前提条件
-- GitHubリポジトリが公開済み
-- v1.0.1 タグが作成済み ✅
-- 配布用zipファイルが準備済み ✅
+- バージョン: `1.0.3`
+- 審査提出日: `2026-06-14`
+- ストア: Chrome Web Store
+- ステータス: 審査提出済み
+- Pull Request: https://github.com/okuo/md2backlog-extension/pull/1
+- アップロード済みパッケージ: `dist/md2backlog-extension-v1.0.3.zip`
 
-### Release作成手順
+## リリース内容
 
-1. **GitHubリポジトリにアクセス**
-   - https://github.com/okuo/md2backlog-extension
+- Markdown から Backlog 記法への変換で、コードフェンス、既存 Backlog `{code}` マクロ、エスケープ文字、インデントコード、リンク、Setext 見出し、テーブル、Backlog 記法混在時の挙動を修正しました。
+- Backlog 記法混在、コードフェンス保護、言語指定、リンク解析、テーブル内のエスケープ `\|`、保護トークン衝突の回帰テストを追加しました。
+- `manifest.json` で参照する `src/icon.svg` と各 PNG アイコンを更新しました。
+- `src/manifest.json` とストア掲載情報を `1.0.3` に更新しました。
+- 不要になった Claude 関連ファイル、未使用の生成画像、空のサンプルファイルをリリースブランチから削除しました。
 
-2. **Releasesページに移動**
-   - リポジトリページの右側「Releases」をクリック
-   - または直接 `https://github.com/okuo/md2backlog-extension/releases`
+## 検証コマンド
 
-3. **新しいReleaseを作成**
-   - 「Create a new release」をクリック
-   - 「Choose a tag」で `v1.0.1` を選択
+新しいパッケージをアップロードする前に以下を実行します。
 
-4. **Release情報を入力**
+```bash
+node tests/test-backlog-compliance.js
+node tests/test-lang-support.js
+node tests/test-manifest-validation.js
+git diff --check
+unzip -l dist/md2backlog-extension-v1.0.3.zip
+```
 
-   **Release title**: `v1.0.1 - Chrome and Edge Support`
+今回の `v1.0.3` パッケージでは以下を確認済みです。
 
-   **Describe this release**:
-   ```markdown
-   ## 🎉 Chrome & Microsoft Edge 対応リリース
+- zip のルートに `manifest.json` が含まれていること
+- 更新後のアイコンファイルが zip に含まれていること
+- 権限が `clipboardRead` と `clipboardWrite` のみに留まっていること
+- 変換処理がブラウザ拡張内で完結し、外部送信がないこと
 
-   ### ✨ 新機能
-   - Microsoft Edge ブラウザ対応
-   - クロスブラウザ互換性の向上
+## パッケージ作成手順
 
-   ### 📦 配布パッケージ
-   - Chrome Web Store 申請用パッケージ
-   - Microsoft Edge Add-ons Store 申請用パッケージ
+リポジトリルートから実行します。
 
-   ### 🔧 技術的改善
-   - manifest.json に Edge 対応メタデータ追加
-   - 最小 Edge バージョン要件: 88.0.0
-   - ドキュメント更新（README.md, CLAUDE.md）
+```bash
+rm -f dist/md2backlog-extension-v1.0.3.zip
+cd src
+zip -r ../dist/md2backlog-extension-v1.0.3.zip .
+cd ..
+unzip -l dist/md2backlog-extension-v1.0.3.zip
+```
 
-   ### 📋 インストール方法
+## 審査後の作業
 
-   #### 開発者モード（すぐに使用可能）
-   1. zipファイルをダウンロード
-   2. 解凍して `src` フォルダを抽出
-   3. ブラウザの拡張機能ページで「開発者モード」を有効化
-   4. 「パッケージ化されていない拡張機能を読み込む」で `src` フォルダを選択
+Chrome Web Store の審査が承認されたら、以下の順番で進めます。
 
-   #### ストア公開版（準備中）
-   - Chrome Web Store: 審査中
-   - Microsoft Edge Add-ons: 審査中
+1. PR #1 を `main` にマージします。
+2. リリースタグを作成して push します。
 
-   ### 🐛 バグ修正
-   - なし（初回 Edge 対応リリース）
-
-   ---
-
-   **Full Changelog**: https://github.com/okuo/md2backlog-extension/compare/v1.0.0...v1.0.1
+   ```bash
+   git switch main
+   git pull origin main
+   git tag -a v1.0.3 -m "Release v1.0.3"
+   git push origin v1.0.3
    ```
 
-5. **ファイルをアップロード**
-   - 「Attach binaries by dropping them here or selecting them」エリアに以下をドラッグ&ドロップ：
-     - `md2backlog-extension-chrome-v1.0.1.zip`
-     - `md2backlog-extension-edge-v1.0.1.zip`
+3. GitHub Release を作成します。
 
-6. **Release設定**
-   - ☑️ 「Set as the latest release」をチェック
-   - ☐ 「Set as a pre-release」はチェックしない（正式版のため）
+   ```bash
+   gh release create v1.0.3 \
+     dist/md2backlog-extension-v1.0.3.zip \
+     --title "v1.0.3 - Markdown to Backlog Conversion Fixes" \
+     --notes-file RELEASE.md
+   ```
 
-7. **Publishを実行**
-   - 「Publish release」ボタンをクリック
+4. 承認日や公開 URL に変更があれば、このファイルへ追記します。
 
-## 📋 アップロードするファイル
-
-| ファイル名 | 用途 | サイズ |
-|----------|------|--------|
-| `md2backlog-extension-chrome-v1.0.1.zip` | Chrome Web Store申請用 | ~14KB |
-| `md2backlog-extension-edge-v1.0.1.zip` | Edge Add-ons Store申請用 | ~14KB |
-
-## ✅ Release後の確認事項
-
-1. **ダウンロードリンクの確認**
-   - Chrome: https://github.com/okuo/md2backlog-extension/releases/download/v1.0.1/md2backlog-extension-chrome-v1.0.1.zip
-   - Edge: https://github.com/okuo/md2backlog-extension/releases/download/v1.0.1/md2backlog-extension-edge-v1.0.1.zip
-
-2. **README.mdの更新**
-   - ダウンロードリンクが正しく表示されるか確認
-   - `yourusername` を実際のGitHubユーザー名に更新
-
-3. **ストア申請への活用**
-   - Chrome Web Store: `md2backlog-extension-chrome-v1.0.1.zip` を使用
-   - Edge Add-ons Store: `md2backlog-extension-edge-v1.0.1.zip` を使用
-
-## 🔄 今後のアップデート手順
-
-1. `src/manifest.json` のバージョンを更新
-2. 変更内容をコミット
-3. 新しいタグを作成: `git tag -a v1.0.2 -m "Release v1.0.2 - 新機能の説明"`
-4. zipファイルを再作成
-5. 新しいReleaseを作成
-6. ストアで新バージョンを申請
-
----
-
-**今すぐ実行**: 上記手順でGitHub Releaseを作成し、配布を開始しましょう！
+審査で差し戻しがあった場合は、PR #1 を開いたまま同じブランチで修正し、`dist/md2backlog-extension-v1.0.3.zip` を再作成して再提出します。
