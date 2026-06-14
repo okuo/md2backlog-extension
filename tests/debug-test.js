@@ -1,4 +1,6 @@
 // デバッグ用テストスクリプト
+const MarkdownToBacklogConverter = require('../src/converter.js');
+
 const testSample = `\`\`\`bash
 # GitHubリポジトリ名として
 github.com/yourname/tariff-buddy  # 親しみやすい

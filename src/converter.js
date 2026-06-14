@@ -2,6 +2,7 @@ class MarkdownToBacklogConverter {
     constructor() {
         this.originalText = '';
         this.checkLists = [];
+        this.tokenPrefix = '';
     }
 
     convert(markdownText) {
@@ -12,75 +13,121 @@ class MarkdownToBacklogConverter {
         }
 
         let converted = markdownText;
+        this.tokenPrefix = this.createTokenPrefix(markdownText);
         this.codeBlocks = [];
+        this.backlogCodeBlocks = [];
+        this.indentedCodeBlocks = [];
         this.inlineCodes = [];
+        this.escapedMarkdownChars = [];
         this.checkLists = [];
 
-        // 1. コードブロック（```）を一時的に置換して保護
+        // 1. コードブロック（``` / ~~~）を一時的に置換して保護
         converted = this.protectCodeBlocks(converted);
 
-        // 2. インラインコード（`code`）を一時的に置換して保護
+        // 2. Backlogコードマクロ（{code}）を一時的に置換して保護
+        converted = this.protectBacklogCodeBlocks(converted);
+
+        // 3. インデントコードを一時的に置換して保護
+        converted = this.protectIndentedCodeBlocks(converted);
+
+        // 4. インラインコード（`code`）を一時的に置換して保護
         converted = this.protectInlineCodes(converted);
 
-        // 3. 太字+斜体（***text*** → '''''text'''''）を最初に処理
+        // 5. エスケープされたMarkdown記号を一時的に置換して保護
+        converted = this.protectEscapedMarkdownChars(converted);
+
+        // 6. 太字+斜体（***text*** → '''''text'''''）を最初に処理
         converted = this.convertBoldItalic(converted);
 
-        // 4. 太字（**text** → '''text'''）
+        // 7. 太字（**text** → ''text''）
         converted = this.convertBold(converted);
 
-        // 5. 斜体（*text* → ''text''）
+        // 8. 斜体（*text* → '''text'''）
         converted = this.convertItalic(converted);
 
-        // 6. 見出し（# → *）を太字・斜体の後に処理
-        converted = this.convertHeadings(converted);
-
-        // 7. 打ち消し（~~text~~ → %%text%%）
+        // 9. 打ち消し（~~text~~ → %%text%%）
         converted = this.convertStrikethrough(converted);
 
-        // 8. 下線（<u>text</u> → &text&）
+        // 10. 下線（<u>text</u> → &text&）
         converted = this.convertUnderline(converted);
 
-        // 9. 色付きテキスト（<span style="color:red">text</span> → &color(red){text}）
+        // 11. 色付きテキスト（<span style="color:red">text</span> → &color(red){text}）
         converted = this.convertColoredText(converted);
 
-        // 10. 画像（![alt](url) → #image(url)）※リンクより先に処理
+        // 12. 画像（![alt](url) → #image(url)）※リンクより先に処理
         converted = this.convertImages(converted);
 
-        // 11. リンク（[text](url) → [[text:url]]）
+        // 13. リンク（[text](url) → [[text:url]]）
         converted = this.convertLinks(converted);
 
-        // 12. 自動リンク（<https://url> → [[url]]）
+        // 14. 自動リンク（<https://url> → [[url]]）
         converted = this.convertAutoLinks(converted);
 
-        // 13. チェックリストを保護（リスト変換で壊れないように）
+        // 15. チェックリストを保護（リスト変換で壊れないように）
         converted = this.protectCheckLists(converted);
 
-        // 14. リスト（-, * → -）
+        // 16. リスト（-, * → -）
         converted = this.convertUnorderedLists(converted);
 
-        // 15. 番号リスト（1. → +）
+        // 17. 番号リスト（1. → +）
         converted = this.convertOrderedLists(converted);
 
-        // 15.5 チェックリストを復元
+        // 18. チェックリストを復元
         converted = this.restoreCheckLists(converted);
 
-        // 16. 引用ブロック（> > text → >> text）ネスト対応
+        // 19. 見出し（# → *）をリスト変換の後に処理
+        converted = this.convertHeadings(converted);
+
+        // 20. 引用ブロック（> > text → >> text）ネスト対応
         converted = this.convertQuotes(converted);
 
-        // 17. 水平線（--- → ----）
+        // 21. Setext見出し（text + ===/--- → */**）を変換
+        converted = this.convertSetextHeadings(converted);
+
+        // 22. 水平線（--- → ----）
         converted = this.convertHorizontalRules(converted);
 
-        // 18. テーブル（Markdown → Backlog）
+        // 23. テーブル（Markdown → Backlog）
         converted = this.convertTables(converted);
 
-        // 19. 保護したコードを復元
-        converted = this.restoreInlineCodes(converted);
-        converted = this.restoreCodeBlocks(converted);
-
-        // 20. 不要な空改行を削除
+        // 24. 不要な空改行を削除
         converted = this.removeExcessiveBlankLines(converted);
 
+        // 25. 保護したコードを復元
+        converted = this.restoreEscapedMarkdownChars(converted);
+        converted = this.restoreInlineCodes(converted);
+        converted = this.restoreIndentedCodeBlocks(converted);
+        converted = this.restoreBacklogCodeBlocks(converted);
+        converted = this.restoreCodeBlocks(converted);
+
         return converted;
+    }
+
+    createTokenPrefix(text) {
+        let index = 0;
+        let prefix = '';
+
+        do {
+            prefix = `@@MD2BACKLOGPROTECTED${index}:`;
+            index++;
+        } while (text.includes(prefix));
+
+        return prefix;
+    }
+
+    createToken(type, index) {
+        return `${this.tokenPrefix}${type}:${index}@@`;
+    }
+
+    restoreProtectedTokens(text, type, values) {
+        const pattern = new RegExp(`${this.escapeRegExp(this.tokenPrefix)}${this.escapeRegExp(type)}:(\\d+)@@`, 'g');
+        return text.replace(pattern, (match, index) => {
+            return values[parseInt(index)] ?? match;
+        });
+    }
+
+    escapeRegExp(text) {
+        return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     protectCodeBlocks(text) {
@@ -89,54 +136,113 @@ class MarkdownToBacklogConverter {
             'java': 'java',
             'cs': 'cs',
             'csharp': 'cs',
-            'c': 'c',
-            'cpp': 'cpp',
-            'c++': 'cpp',
-            'python': 'python',
-            'py': 'python',
-            'ruby': 'ruby',
-            'rb': 'ruby',
-            'perl': 'perl',
-            'php': 'php',
-            'javascript': 'javascript',
-            'js': 'javascript',
-            'html': 'html',
-            'css': 'css',
-            'xml': 'xml',
-            'sql': 'sql',
-            'shell': 'shell',
-            'bash': 'shell',
-            'sh': 'shell'
+            'c#': 'cs'
         };
 
-        return text.replace(/```(\w+)?(?:\r?\n)?([\s\S]*?)```/g, (match, lang, code) => {
+        return text.replace(/^(`{3,}|~{3,})([^\r\n]*)\r?\n([\s\S]*?)^\1[ \t]*$/gm, (match, fence, infoString, code) => {
             const index = this.codeBlocks.length;
-            // 言語がサポートされていれば変換、なければ言語指定なし
+            const lang = infoString.trim().split(/\s+/)[0];
             const mappedLang = lang ? supportedLangs[lang.toLowerCase()] : null;
             const langAttr = mappedLang ? `:${mappedLang}` : '';
-            this.codeBlocks.push(`{code${langAttr}}\n${code.trim()}\n{/code}`);
-            return `__CODE_BLOCK_${index}__`;
+            const normalizedCode = code.replace(/\r\n/g, '\n').replace(/\n$/, '');
+            this.codeBlocks.push(`{code${langAttr}}\n${normalizedCode}\n{/code}`);
+            return this.createToken('CODE_BLOCK', index);
         });
+    }
+
+    protectBacklogCodeBlocks(text) {
+        return text.replace(/\{code(?::[^}\r\n]+)?\}[\s\S]*?\{\/code\}/gi, (match) => {
+            const index = this.backlogCodeBlocks.length;
+            this.backlogCodeBlocks.push(match);
+            return this.createToken('BACKLOG_CODE_BLOCK', index);
+        });
+    }
+
+    protectIndentedCodeBlocks(text) {
+        const lines = text.split('\n');
+        const result = [];
+        let i = 0;
+
+        while (i < lines.length) {
+            if (!this.isIndentedCodeLine(lines[i])) {
+                result.push(lines[i]);
+                i++;
+                continue;
+            }
+
+            const block = [];
+
+            while (i < lines.length) {
+                if (this.isIndentedCodeLine(lines[i])) {
+                    block.push(this.stripCodeIndent(lines[i]));
+                    i++;
+                    continue;
+                }
+
+                if (lines[i].trim() === '' && i + 1 < lines.length && this.isIndentedCodeLine(lines[i + 1])) {
+                    block.push('');
+                    i++;
+                    continue;
+                }
+
+                break;
+            }
+
+            const index = this.indentedCodeBlocks.length;
+            this.indentedCodeBlocks.push(`{code}\n${block.join('\n')}\n{/code}`);
+            result.push(this.createToken('INDENTED_CODE_BLOCK', index));
+        }
+
+        return result.join('\n');
+    }
+
+    isIndentedCodeLine(line) {
+        if (!/^(?: {4}|\t)/.test(line)) {
+            return false;
+        }
+
+        const content = this.stripCodeIndent(line);
+        return !/^(?:[\*\-+]\s+|\d+\.\s+)/.test(content);
+    }
+
+    stripCodeIndent(line) {
+        return line.startsWith('\t') ? line.slice(1) : line.slice(4);
     }
 
     protectInlineCodes(text) {
         return text.replace(/`([^`]+)`/g, (match, code) => {
             const index = this.inlineCodes.length;
             this.inlineCodes.push(`{code}${code}{/code}`);
-            return `__INLINE_CODE_${index}__`;
+            return this.createToken('INLINE_CODE', index);
+        });
+    }
+
+    protectEscapedMarkdownChars(text) {
+        return text.replace(/\\([*_~[\]()])/g, (match, char) => {
+            const index = this.escapedMarkdownChars.length;
+            this.escapedMarkdownChars.push(char);
+            return this.createToken('ESCAPED_MARKDOWN_CHAR', index);
         });
     }
 
     restoreCodeBlocks(text) {
-        return text.replace(/__CODE_BLOCK_(\d+)__/g, (match, index) => {
-            return this.codeBlocks[parseInt(index)];
-        });
+        return this.restoreProtectedTokens(text, 'CODE_BLOCK', this.codeBlocks);
+    }
+
+    restoreBacklogCodeBlocks(text) {
+        return this.restoreProtectedTokens(text, 'BACKLOG_CODE_BLOCK', this.backlogCodeBlocks);
+    }
+
+    restoreIndentedCodeBlocks(text) {
+        return this.restoreProtectedTokens(text, 'INDENTED_CODE_BLOCK', this.indentedCodeBlocks);
     }
 
     restoreInlineCodes(text) {
-        return text.replace(/__INLINE_CODE_(\d+)__/g, (match, index) => {
-            return this.inlineCodes[parseInt(index)];
-        });
+        return this.restoreProtectedTokens(text, 'INLINE_CODE', this.inlineCodes);
+    }
+
+    restoreEscapedMarkdownChars(text) {
+        return this.restoreProtectedTokens(text, 'ESCAPED_MARKDOWN_CHAR', this.escapedMarkdownChars);
     }
 
     removeExcessiveBlankLines(text) {
@@ -152,19 +258,32 @@ class MarkdownToBacklogConverter {
         });
     }
 
+    convertSetextHeadings(text) {
+        return text.replace(/^([^\r\n|>][^\r\n]*)\r?\n([=-]{2,})[ \t]*$/gm, (match, content, underline) => {
+            const level = underline[0] === '=' ? 1 : 2;
+            return '*'.repeat(level) + ' ' + content.trim();
+        });
+    }
+
     convertBoldItalic(text) {
-        // ***text*** → '''''text'''''（太字+斜体）
-        return text.replace(/\*\*\*([^*\r\n]+)\*\*\*/g, "'''''$1'''''");
+        // ***text*** / ___text___ → '''''text'''''（太字+斜体）
+        return text
+            .replace(/\*\*\*([^*\r\n]+)\*\*\*/g, "'''''$1'''''")
+            .replace(/___([^_\r\n]+)___/g, "'''''$1'''''");
     }
 
     convertBold(text) {
-        // **text** → '''text'''（Backlog記法では太字は'''）
-        return text.replace(/\*\*([^*\r\n]+)\*\*/g, "'''$1'''");
+        // **text** / __text__ → ''text''（Backlog記法では太字は''）
+        return text
+            .replace(/\*\*([^*\r\n]+)\*\*/g, "''$1''")
+            .replace(/__([^_\r\n]+)__/g, "''$1''");
     }
 
     convertItalic(text) {
-        // *text* → ''text''（Backlog記法では斜体は''）
-        return text.replace(/(?<!\*)\*([^*\r\n]+)\*(?!\*)/g, "''$1''");
+        // *text* / _text_ → '''text'''（Backlog記法では斜体は'''）
+        return text
+            .replace(/(?<!\*)\*([^*\r\n]+)\*(?!\*)/g, "'''$1'''")
+            .replace(/(^|[^\w_])_([^_\r\n]+)_($|[^\w_])/g, "$1'''$2'''$3");
     }
 
     convertUnderline(text) {
@@ -192,7 +311,7 @@ class MarkdownToBacklogConverter {
 
     convertLinks(text) {
         // [text](url) → [[text:url]]
-        return text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '[[$1:$2]]');
+        return this.convertBracketLinks(text, false);
     }
 
     convertUnorderedLists(text) {
@@ -200,7 +319,11 @@ class MarkdownToBacklogConverter {
         // - item → -
         //   - nested → --
         //     - deep → ---
-        return text.replace(/^([\s]*)([\*\-])\s+(.+)$/gm, (match, indent, bullet, content) => {
+        return text.replace(/^([ \t]*)([\*\-])\s+(.+)$/gm, (match, indent, bullet, content) => {
+            if (bullet === '*' && indent.length === 0) {
+                return match;
+            }
+
             // インデントの深さを計算（2スペースまたは1タブ = 1レベル）
             const spaces = indent.replace(/\t/g, '  ').length;
             const level = Math.floor(spaces / 2) + 1;
@@ -212,7 +335,7 @@ class MarkdownToBacklogConverter {
         // ネストを考慮した番号リスト変換
         // 1. item → +
         //    1. nested → ++
-        return text.replace(/^([\s]*)\d+\.\s+(.+)$/gm, (match, indent, content) => {
+        return text.replace(/^([ \t]*)\d+\.\s+(.+)$/gm, (match, indent, content) => {
             // インデントの深さを計算（3スペースまたは1タブ = 1レベル）
             const spaces = indent.replace(/\t/g, '   ').length;
             const level = Math.floor(spaces / 3) + 1;
@@ -223,9 +346,11 @@ class MarkdownToBacklogConverter {
     protectCheckLists(text) {
         // チェックリストを一時的に保護（リスト変換で壊れないように）
         // - [ ] item, - [x] item, - [X] item
-        return text.replace(/^([\s]*)-\s+\[([ xX])\]\s+(.+)$/gm, (match, indent, check, content) => {
+        return text.replace(/^([ \t]*)[\*\-]\s+\[([ xX])\]\s+(.+)$/gm, (match, indent, check, content) => {
             const index = this.checkLists.length;
-            this.checkLists.push({ indent, check, content });
+            const spaces = indent.replace(/\t/g, '  ').length;
+            const level = Math.floor(spaces / 2) + 1;
+            this.checkLists.push({ level, check, content });
             return `__CHECKLIST_${index}__`;
         });
     }
@@ -233,7 +358,7 @@ class MarkdownToBacklogConverter {
     restoreCheckLists(text) {
         return text.replace(/__CHECKLIST_(\d+)__/g, (match, index) => {
             const item = this.checkLists[parseInt(index)];
-            return `- [${item.check}] ${item.content}`;
+            return `${'-'.repeat(item.level)} [${item.check}] ${item.content}`;
         });
     }
 
@@ -241,7 +366,7 @@ class MarkdownToBacklogConverter {
         // 引用のネストを正規化
         // > > text → >> text
         // > > > text → >>> text
-        return text.replace(/^(>[\s>]*)\s*/gm, (match) => {
+        return text.replace(/^(>[ \t>]*)[ \t]*/gm, (match) => {
             // > の数をカウントして連続した > に変換
             const count = (match.match(/>/g) || []).length;
             return '>'.repeat(count) + ' ';
@@ -297,6 +422,9 @@ class MarkdownToBacklogConverter {
 
     convertTableBlock(tableLines) {
         if (tableLines.length === 0) return [];
+        if (tableLines.length < 2 || !this.isSeparatorRow(tableLines[1])) {
+            return tableLines;
+        }
 
         const result = [];
         let isFirstDataRow = true;
@@ -330,12 +458,141 @@ class MarkdownToBacklogConverter {
         const trimmed = line.trim();
         // 先頭と末尾の | を除去して分割
         const inner = trimmed.slice(1, -1);
-        return inner.split('|').map(cell => cell.trim());
+        return this.splitUnescapedPipes(inner).map(cell => cell.trim().replace(/\\\|/g, '|'));
     }
 
     convertImages(text) {
         // ![alt](url) → #image(url)
-        return text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '#image($2)');
+        return this.convertBracketLinks(text, true);
+    }
+
+    convertBracketLinks(text, imageOnly) {
+        let result = '';
+        let i = 0;
+
+        while (i < text.length) {
+            const imageStart = text[i] === '!' && text[i + 1] === '[';
+            const linkStart = text[i] === '[' && text[i - 1] !== '!';
+
+            if ((imageOnly && !imageStart) || (!imageOnly && !linkStart)) {
+                result += text[i];
+                i++;
+                continue;
+            }
+
+            const labelStart = imageStart ? i + 1 : i;
+            const labelEnd = this.findClosingBracket(text, labelStart);
+
+            if (labelEnd === -1 || text[labelEnd + 1] !== '(') {
+                result += text[i];
+                i++;
+                continue;
+            }
+
+            const destinationEnd = this.findClosingParenthesis(text, labelEnd + 1);
+
+            if (destinationEnd === -1) {
+                result += text[i];
+                i++;
+                continue;
+            }
+
+            const label = text.slice(labelStart + 1, labelEnd);
+            const destination = text.slice(labelEnd + 2, destinationEnd);
+            const url = this.extractLinkUrl(destination);
+
+            result += imageOnly ? `#image(${url})` : `[[${label}:${url}]]`;
+            i = destinationEnd + 1;
+        }
+
+        return result;
+    }
+
+    findClosingBracket(text, openIndex) {
+        for (let i = openIndex + 1; i < text.length; i++) {
+            if (text[i] === '\\') {
+                i++;
+                continue;
+            }
+
+            if (text[i] === ']') {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    findClosingParenthesis(text, openIndex) {
+        let depth = 0;
+
+        for (let i = openIndex + 1; i < text.length; i++) {
+            if (text[i] === '\\') {
+                i++;
+                continue;
+            }
+
+            if (text[i] === '(') {
+                depth++;
+                continue;
+            }
+
+            if (text[i] === ')') {
+                if (depth === 0) {
+                    return i;
+                }
+
+                depth--;
+            }
+        }
+
+        return -1;
+    }
+
+    extractLinkUrl(destination) {
+        const trimmed = destination.trim();
+
+        if (trimmed.startsWith('<')) {
+            const closeIndex = trimmed.indexOf('>');
+            if (closeIndex !== -1) {
+                return trimmed.slice(1, closeIndex);
+            }
+        }
+
+        for (let i = 0; i < trimmed.length; i++) {
+            if (/\s/.test(trimmed[i])) {
+                return trimmed.slice(0, i);
+            }
+        }
+
+        return trimmed;
+    }
+
+    splitUnescapedPipes(text) {
+        const cells = [];
+        let current = '';
+
+        for (let i = 0; i < text.length; i++) {
+            if (text[i] === '\\') {
+                current += text[i];
+                if (i + 1 < text.length) {
+                    current += text[i + 1];
+                    i++;
+                }
+                continue;
+            }
+
+            if (text[i] === '|') {
+                cells.push(current);
+                current = '';
+                continue;
+            }
+
+            current += text[i];
+        }
+
+        cells.push(current);
+        return cells;
     }
 
     getOriginalText() {
@@ -344,4 +601,10 @@ class MarkdownToBacklogConverter {
 }
 
 // グローバルに公開（popup.jsから使用するため）
-window.MarkdownToBacklogConverter = MarkdownToBacklogConverter;
+if (typeof window !== 'undefined') {
+    window.MarkdownToBacklogConverter = MarkdownToBacklogConverter;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = MarkdownToBacklogConverter;
+}
