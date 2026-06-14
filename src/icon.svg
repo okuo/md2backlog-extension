@@ -1,4 +1,20 @@
-<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-      <rect x="4" y="4" width="120" height="120" rx="20" ry="20" fill="#4f46e5" stroke="#ffffff" stroke-width="4"/>
-      <text x="64" y="64" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="52.992" font-weight="600" font-family="Arial, sans-serif">M2B</text>
-    </svg>
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+    <title id="title">Markdown to Backlog conversion icon</title>
+    <desc id="desc">Two notation panels with a conversion arrow between a markdown hash and a backlog asterisk.</desc>
+    <defs>
+        <linearGradient id="bg" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#0f766e"/>
+            <stop offset="1" stop-color="#1d4ed8"/>
+        </linearGradient>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#082f49" flood-opacity="0.24"/>
+        </filter>
+    </defs>
+    <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+    <rect x="23" y="30" width="34" height="48" rx="9" fill="#ecfeff" filter="url(#shadow)"/>
+    <rect x="71" y="50" width="34" height="48" rx="9" fill="#fffbeb" filter="url(#shadow)"/>
+    <path d="M57 61H71" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M67 51L80 64L67 77" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M35 43L31 66M48 43L44 66M29 51H52M27 59H50" fill="none" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M88 61V87M76.8 67.5L99.2 80.5M99.2 67.5L76.8 80.5" fill="none" stroke="#92400e" stroke-width="5.5" stroke-linecap="round"/>
+</svg>
