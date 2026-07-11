@@ -1,187 +1,187 @@
-# Instant Preview Design
+# 即時プレビュー機能 設計書
 
-## Summary
+## 概要
 
-Replace the current explicit conversion step with an immediate, read-only preview. When the user opens the extension popup, it reads the current clipboard text, converts it in memory, and displays the Markdown source and Backlog result side by side. The clipboard remains unchanged until the user selects **変換結果をコピー**.
+現在の明示的な変換操作を、即時表示される読み取り専用プレビューへ置き換えます。ユーザーが拡張機能のポップアップを開くと、現在のクリップボードテキストを読み取り、メモリ上で変換し、変換前の Markdown と変換後の Backlog 記法を左右に並べて表示します。ユーザーが **変換結果をコピー** を選択するまで、クリップボードは変更しません。
 
-## Goals
+## 目的
 
-- Let users inspect the conversion result before overwriting the clipboard.
-- Show the Markdown source and Backlog result at the same time.
-- Preserve the existing local-only processing and clipboard permissions.
-- Keep the conversion engine independent from popup rendering and clipboard operations.
-- Provide clear recovery paths for empty input and clipboard failures.
+- クリップボードを上書きする前に、変換結果を確認できるようにする。
+- Markdown の原文と Backlog 記法の変換結果を同時に表示する。
+- 現在のローカル処理とクリップボード権限だけの構成を維持する。
+- 変換処理を、ポップアップの表示処理やクリップボード操作から分離する。
+- 空の入力やクリップボード操作の失敗時に、分かりやすい復旧手段を提供する。
 
-## Non-goals
+## 対象外
 
-- Editing either preview pane.
-- Persisting conversion history or popup state after the popup closes.
-- Custom conversion rules or user preferences.
-- Diff highlighting or a change summary.
-- Adding external communication, analytics, or permissions.
-- Changing Markdown-to-Backlog conversion rules.
+- プレビュー欄の編集。
+- 変換履歴や、ポップアップを閉じた後の状態保存。
+- 変換ルールのカスタマイズやユーザー設定。
+- 差分の強調表示や変更点の要約。
+- 外部通信、アクセス解析、権限の追加。
+- Markdown から Backlog 記法への変換ルール変更。
 
-## User Experience
+## ユーザー体験
 
-### Popup startup
+### ポップアップ起動時
 
-1. The popup opens and immediately shows **読み込み・変換中...**.
-2. The controller reads the clipboard once.
-3. It converts that clipboard snapshot in memory.
-4. It displays the source on the left and the converted result on the right.
+1. ポップアップを開くと、すぐに **読み込み・変換中...** を表示します。
+2. コントローラーがクリップボードを1回読み取ります。
+3. 読み取ったテキストのスナップショットをメモリ上で変換します。
+4. 左側に原文、右側に変換結果を表示します。
 
-There is no separate start screen or conversion button. Reading and converting do not modify the clipboard.
+開始画面や変換ボタンは設けません。読み取りと変換の時点では、クリップボードを変更しません。
 
-### Preview
+### プレビュー
 
-- The popup uses a wide, two-column layout sized for side-by-side comparison.
-- Both panes are read-only and are labeled **変換前** and **変換後**.
-- Each pane scrolls independently when the text exceeds the available height.
-- The primary action is **変換結果をコピー**.
-- The popup uses a target width of 680 px. At narrow widths, the panes stack vertically instead of causing horizontal overflow.
+- 左右比較に適した横長の2カラムレイアウトを使用します。
+- 両方の欄を読み取り専用とし、**変換前** と **変換後** のラベルを付けます。
+- テキストが表示可能な高さを超えた場合、各欄を個別にスクロールできます。
+- 主操作は **変換結果をコピー** とします。
+- ポップアップの基準幅は 680 px とします。表示幅が狭い場合は、横スクロールを発生させず、2つの欄を縦に並べます。
 
-### Copy completion
+### コピー完了
 
-1. The user selects **変換結果をコピー**.
-2. The controller writes the converted snapshot currently shown in the preview.
-3. The popup displays **コピーしました** and **Backlogへそのまま貼り付けできます**.
-4. **プレビューに戻る** returns to the same source and converted snapshots without reading the clipboard again.
+1. ユーザーが **変換結果をコピー** を選択します。
+2. コントローラーが、プレビューに表示中の変換結果スナップショットを書き込みます。
+3. ポップアップに **コピーしました** と **Backlogへそのまま貼り付けできます** を表示します。
+4. **プレビューに戻る** を選択すると、クリップボードを読み直さず、同じ原文と変換結果のスナップショットを再表示します。
 
-If the system clipboard changes after the preview appears, the copy action still writes the converted snapshot displayed in the popup. A new clipboard read occurs only when the popup is reopened or the user selects an explicit retry action after an input error.
+プレビュー表示後にシステムのクリップボードが変化しても、コピー操作では画面に表示している変換結果を書き込みます。クリップボードを再度読み取るのは、ポップアップを開き直した場合、または入力エラー後に明示的な再試行操作を選択した場合だけです。
 
-## Components and Responsibilities
+## コンポーネントと責務
 
 ### `MarkdownToBacklogConverter`
 
-- Continues to own Markdown-to-Backlog conversion.
-- Receives source text and returns converted text.
-- Does not access the DOM or clipboard.
-- Requires no behavior change for this feature.
+- Markdown から Backlog 記法への変換を引き続き担当します。
+- 原文を受け取り、変換後のテキストを返します。
+- DOM やクリップボードにはアクセスしません。
+- この機能のための振る舞い変更は行いません。
 
 ### `PopupController`
 
-- Starts clipboard reading after `DOMContentLoaded`.
-- Owns the in-memory source and converted snapshots for the popup session.
-- Calls the converter exactly once for each successful clipboard read.
-- Writes the converted snapshot only after the copy action.
-- Maps clipboard and conversion failures to explicit UI states.
+- `DOMContentLoaded` 後にクリップボードの読み取りを開始します。
+- ポップアップを開いている間、原文と変換結果のスナップショットをメモリ上で保持します。
+- クリップボードの読み取りに成功するたびに、変換処理を1回呼び出します。
+- コピー操作後にだけ、変換結果のスナップショットを書き込みます。
+- クリップボード操作や変換処理の失敗を、明示的な UI 状態へ割り当てます。
 
-Clipboard access remains behind `readClipboard()` and `writeClipboard(text)` methods so controller behavior can be tested with substitutes.
+クリップボード操作は、引き続き `readClipboard()` と `writeClipboard(text)` を通して行います。これにより、テスト時にクリップボード操作を差し替えてコントローラーの振る舞いを検証できます。
 
-### Popup view
+### ポップアップビュー
 
-- Renders one of four states: loading, preview, error, or copy success.
-- Displays snapshots using read-only text controls that preserve whitespace.
-- Keeps errors visible until the user retries or closes the popup.
-- Does not contain conversion logic.
+- 読み込み中、プレビュー、エラー、コピー完了の4状態のうち、いずれか1つを表示します。
+- 空白を保持できる読み取り専用のテキストコントロールで、スナップショットを表示します。
+- ユーザーが再試行するかポップアップを閉じるまで、エラーを表示し続けます。
+- 変換ロジックは持ちません。
 
-The view may remain in `popup.html` and `popup.js`; a new framework or build system is not required. UI rendering helpers should be small functions with one responsibility rather than a second application layer.
+ビューは `popup.html` と `popup.js` に残し、新しいフレームワークやビルドシステムは追加しません。UI 表示用のヘルパーは、別のアプリケーション層を設けるのではなく、1つの責務だけを持つ小さな関数に分けます。
 
-## State and Data Flow
+## 状態とデータフロー
 
 ```text
-popup opens
-    -> loading
-    -> read clipboard
-        -> empty/read failure -> input error -> retry -> loading
-        -> source snapshot
-            -> convert
-                -> conversion failure -> conversion error -> retry -> loading
-                -> converted snapshot -> preview
-                    -> copy
-                        -> write failure -> preview with copy error -> retry copy
-                        -> success -> copy success -> return to preview
+ポップアップを開く
+    -> 読み込み中
+    -> クリップボードを読み取る
+        -> 空または読み取り失敗 -> 入力エラー -> 再試行 -> 読み込み中
+        -> 原文スナップショット
+            -> 変換
+                -> 変換失敗 -> 変換エラー -> 再試行 -> 読み込み中
+                -> 変換結果スナップショット -> プレビュー
+                    -> コピー
+                        -> 書き込み失敗 -> コピーエラー付きプレビュー -> コピー再試行
+                        -> 成功 -> コピー完了 -> プレビューへ戻る
 ```
 
-The popup stores only two session values:
+ポップアップでは、次の2つの値だけを保持します。
 
-- `sourceText`: the successful clipboard read.
-- `convertedText`: the converter result derived from `sourceText`.
+- `sourceText`: クリップボードから正常に読み取った原文。
+- `convertedText`: `sourceText` から生成した変換結果。
 
-Both values are discarded when the popup closes. No browser storage API is used.
+両方の値は、ポップアップを閉じると破棄します。ブラウザのストレージ API は使用しません。
 
-## Error Handling
+## エラー処理
 
-### Empty clipboard
+### クリップボードが空の場合
 
-- Message: **クリップボードが空です。テキストをコピーしてから再読み込みしてください。**
-- Action: **再読み込み**.
-- The action performs a fresh clipboard read and conversion attempt.
+- メッセージ: **クリップボードが空です。テキストをコピーしてから再読み込みしてください。**
+- 操作: **再読み込み**。
+- 新しいクリップボード読み取りと変換を実行します。
 
-### Clipboard read failure
+### クリップボードの読み取りに失敗した場合
 
-- Message: **クリップボードの読み取りに失敗しました。ブラウザの権限を確認してください。**
-- Action: **再試行**.
-- The clipboard remains unchanged.
+- メッセージ: **クリップボードの読み取りに失敗しました。ブラウザの権限を確認してください。**
+- 操作: **再試行**。
+- クリップボードは変更しません。
 
-### Conversion failure
+### 変換に失敗した場合
 
-- Message: **変換に失敗しました。もう一度お試しください。**
-- Action: **再試行**.
-- The retry performs a fresh clipboard read before conversion so the UI cannot use an outdated or incomplete snapshot.
+- メッセージ: **変換に失敗しました。もう一度お試しください。**
+- 操作: **再試行**。
+- 古い、または不完全なスナップショットを使用しないよう、再試行時は変換前にクリップボードを読み直します。
 
-### Clipboard write failure
+### クリップボードへの書き込みに失敗した場合
 
-- Message: **クリップボードへの書き込みに失敗しました。ブラウザの権限を確認してください。**
-- Action: **コピーを再試行**.
-- The preview remains visible and the retry writes the same displayed `convertedText` without reconverting or rereading.
+- メッセージ: **クリップボードへの書き込みに失敗しました。ブラウザの権限を確認してください。**
+- 操作: **コピーを再試行**。
+- プレビューを表示したままにし、再変換や再読み取りを行わず、画面に表示している同じ `convertedText` の書き込みを再試行します。
 
-Errors are not automatically dismissed. This prevents a recovery action from disappearing before the user can select it.
+エラーは自動的に消しません。ユーザーが復旧操作を選択する前に、再試行ボタンが消えることを防ぎます。
 
-## Accessibility and Layout
+## アクセシビリティとレイアウト
 
-- Use explicit labels associated with both read-only text controls.
-- Preserve native keyboard navigation and visible focus indicators.
-- Keep one primary action per state.
-- Announce loading, error, and copy-success messages using an appropriate live region.
-- Do not rely on color alone for loading, errors, or success.
-- Permit vertical scrolling inside each preview pane while keeping the copy action visible.
-- Stack preview panes vertically on narrow layouts.
+- 2つの読み取り専用テキストコントロールに、明示的に関連付けたラベルを設定します。
+- ブラウザ標準のキーボード操作と、視認できるフォーカス表示を維持します。
+- 各状態の主操作は1つにします。
+- 読み込み中、エラー、コピー完了のメッセージは、適切なライブリージョンで通知します。
+- 読み込み中、エラー、成功の表現を色だけに依存させません。
+- コピーボタンを表示したまま、各プレビュー欄を縦方向にスクロールできるようにします。
+- 表示幅が狭い場合は、プレビュー欄を縦に並べます。
 
-## Testing
+## テスト
 
-### Automated popup behavior tests
+### ポップアップ動作の自動テスト
 
-Add focused tests for the popup controller with stubbed clipboard and converter dependencies:
+クリップボード操作と変換処理をスタブへ差し替え、ポップアップコントローラーに焦点を当てたテストを追加します。
 
-1. Startup reads the clipboard, converts once, and renders both snapshots.
-2. Startup does not write to the clipboard.
-3. Copy writes exactly the converted snapshot shown in the preview.
-4. Returning from copy success preserves both snapshots and does not reread.
-5. Empty clipboard renders the input error and retry performs a fresh read.
-6. Clipboard read failure renders its error and leaves the clipboard unchanged.
-7. Conversion failure renders its error and retry performs a fresh read.
-8. Clipboard write failure keeps the preview and retry writes the same converted snapshot.
+1. 起動時にクリップボードを読み取り、1回だけ変換し、両方のスナップショットを表示する。
+2. 起動時にはクリップボードへ書き込まない。
+3. コピー操作で、プレビューに表示している変換結果を正確に書き込む。
+4. コピー完了からプレビューへ戻った場合、両方のスナップショットを維持し、読み直しを行わない。
+5. クリップボードが空の場合は入力エラーを表示し、再読み込みで新しい読み取りを行う。
+6. クリップボードの読み取りに失敗した場合はエラーを表示し、クリップボードを変更しない。
+7. 変換に失敗した場合はエラーを表示し、再試行で新しい読み取りを行う。
+8. クリップボードへの書き込みに失敗した場合はプレビューを維持し、再試行で同じ変換結果を書き込む。
 
-### Existing regression tests
+### 既存の回帰テスト
 
-Run all existing converter, Backlog compliance, language support, and manifest validation tests. The feature must not change converter output or add manifest permissions.
+既存の変換、Backlog 記法準拠、言語対応、マニフェスト検証の全テストを実行します。この機能では、変換結果やマニフェストの権限を変更しません。
 
-### Manual Chrome verification
+### Chrome での手動検証
 
-1. Load `src/` as an unpacked Chrome extension.
-2. Copy representative Markdown, then open the popup.
-3. Confirm the two-column preview appears without a start action.
-4. Confirm the clipboard still contains the original Markdown before copying.
-5. Select **変換結果をコピー** and paste into Backlog or a text editor.
-6. Confirm long source and result text scroll independently.
-7. Exercise empty input, retry, and copy failure where practical.
-8. Confirm the extension developer console contains no warnings or errors.
+1. `src/` をパッケージ化されていない Chrome 拡張機能として読み込みます。
+2. 代表的な Markdown をコピーし、ポップアップを開きます。
+3. 開始操作なしで、2カラムのプレビューが表示されることを確認します。
+4. コピー操作前は、クリップボードに元の Markdown が残っていることを確認します。
+5. **変換結果をコピー** を選択し、Backlog またはテキストエディターへ貼り付けます。
+6. 長い原文と変換結果を、それぞれ個別にスクロールできることを確認します。
+7. 可能な範囲で、空入力、再試行、コピー失敗を確認します。
+8. 拡張機能のデベロッパーコンソールに警告やエラーがないことを確認します。
 
-## Documentation and Release Impact
+## ドキュメントとリリースへの影響
 
-- Update the README feature list and usage steps to describe immediate preview and explicit copy.
-- Update the Chrome Web Store listing text and screenshots because the primary interaction changes.
-- Update `sample_data/sample.md` only if additional manual preview coverage is useful; converter sample content does not otherwise need to change.
-- Rebuild the distribution zip from the current `src/` when preparing the release.
-- Keep manifest permissions limited to `clipboardRead` and `clipboardWrite`.
+- README の機能一覧と利用手順を更新し、即時プレビューと明示的なコピー操作を説明します。
+- 主な操作方法が変わるため、Chrome Web Store の掲載文とスクリーンショットを更新します。
+- 手動プレビュー検証に追加のサンプルが必要な場合だけ、`sample_data/sample.md` を更新します。変換用のサンプル内容は、それ以外の理由では変更しません。
+- リリース準備時に、現行の `src/` から配布用 zip を再作成します。
+- マニフェストの権限は `clipboardRead` と `clipboardWrite` だけに維持します。
 
-## Acceptance Criteria
+## 受け入れ条件
 
-- Opening the popup with non-empty text displays source and converted text without another action.
-- The two preview panes are read-only and visible side by side at the target popup width.
-- The clipboard is unchanged until **変換結果をコピー** is selected.
-- Copy writes the exact converted snapshot displayed to the user.
-- Empty, read, conversion, and write failures provide visible recovery actions.
-- No history, settings, external communication, storage permission, or converter behavior change is introduced.
-- Automated tests and manual Chrome verification cover the approved behavior.
+- 空ではないテキストがクリップボードにある状態でポップアップを開くと、追加操作なしで原文と変換結果を表示する。
+- 基準幅のポップアップでは、2つの読み取り専用プレビュー欄を左右に表示する。
+- **変換結果をコピー** を選択するまで、クリップボードを変更しない。
+- コピー操作で、ユーザーに表示している変換結果のスナップショットを正確に書き込む。
+- 空入力、読み取り失敗、変換失敗、書き込み失敗の各状態に、目に見える復旧操作がある。
+- 履歴、設定、外部通信、ストレージ権限、変換処理の振る舞い変更を追加しない。
+- 承認済みの振る舞いを、自動テストと Chrome での手動検証で確認する。
