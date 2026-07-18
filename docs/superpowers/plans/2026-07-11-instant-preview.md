@@ -216,7 +216,7 @@ async function main() {
     });
 
     await runTest('入力エラー後の再試行ではクリップボードを読み直す', async () => {
-        const values = ['', '## 変更後'];
+        const values = ['', '# 変更後'];
         let readCount = 0;
         const harness = createHarness({
             readText: async () => values[readCount++]
@@ -227,7 +227,7 @@ async function main() {
 
         assert.strictEqual(readCount, 2);
         assert.deepStrictEqual(harness.calls.previews, [
-            { sourceText: '## 変更後', convertedText: '## 変更後' }
+            { sourceText: '# 変更後', convertedText: '* 変更後' }
         ]);
     });
 }
