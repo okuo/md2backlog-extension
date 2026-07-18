@@ -787,7 +787,7 @@ node tests/test-popup-markup.js
             font-weight: 600;
         }
 
-        @media (max-width: 680px) {
+        @media (max-width: 600px) {
             body {
                 width: auto;
             }
