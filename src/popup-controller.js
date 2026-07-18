@@ -1,6 +1,7 @@
 const EMPTY_CLIPBOARD_MESSAGE = 'クリップボードが空です。テキストをコピーしてから再読み込みしてください。';
 const READ_ERROR_MESSAGE = 'クリップボードの読み取りに失敗しました。ブラウザの権限を確認してください。';
 const CONVERSION_ERROR_MESSAGE = '変換に失敗しました。もう一度お試しください。';
+const WRITE_ERROR_MESSAGE = 'クリップボードへの書き込みに失敗しました。ブラウザの権限を確認してください。';
 
 class PopupController {
     constructor({ converter, clipboard, view }) {
@@ -41,6 +42,26 @@ class PopupController {
 
         this.sourceText = sourceText;
         this.convertedText = convertedText;
+        this.view.showPreview(this.sourceText, this.convertedText);
+    }
+
+    async copyConvertedText() {
+        if (!this.convertedText) {
+            return;
+        }
+
+        this.view.setCopying(true);
+        try {
+            await this.clipboard.writeText(this.convertedText);
+            this.view.setCopying(false);
+            this.view.showSuccess();
+        } catch (error) {
+            this.view.setCopying(false);
+            this.view.showCopyError(WRITE_ERROR_MESSAGE);
+        }
+    }
+
+    returnToPreview() {
         this.view.showPreview(this.sourceText, this.convertedText);
     }
 }

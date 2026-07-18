@@ -173,6 +173,79 @@ async function main() {
             { sourceText: '# 変更後', convertedText: '* 変更後' }
         ]);
     });
+
+    await runTest('コピー操作は表示中の変換結果だけを書き込む', async () => {
+        let readCount = 0;
+        let clipboardValue = '# 最初';
+        const harness = createHarness({
+            readText: async () => {
+                readCount++;
+                return clipboardValue;
+            }
+        });
+
+        await harness.controller.start();
+        clipboardValue = '# 外部で変更';
+        await harness.controller.copyConvertedText();
+
+        assert.strictEqual(readCount, 1);
+        assert.deepStrictEqual(harness.calls.writes, ['* 最初']);
+        assert.strictEqual(harness.calls.successes, 1);
+    });
+
+    await runTest('コピー完了から戻っても読み取りや変換をやり直さない', async () => {
+        let readCount = 0;
+        let convertCount = 0;
+        const harness = createHarness({
+            readText: async () => {
+                readCount++;
+                return '# 保持';
+            },
+            convert: (text) => {
+                convertCount++;
+                return text.replace('# ', '* ');
+            }
+        });
+
+        await harness.controller.start();
+        harness.controller.returnToPreview();
+
+        assert.strictEqual(readCount, 1);
+        assert.strictEqual(convertCount, 1);
+        assert.deepStrictEqual(harness.calls.previews, [
+            { sourceText: '# 保持', convertedText: '* 保持' },
+            { sourceText: '# 保持', convertedText: '* 保持' }
+        ]);
+    });
+
+    await runTest('書き込み失敗後は同じ変換結果のコピーを再試行する', async () => {
+        let attempts = 0;
+        let readCount = 0;
+        const harness = createHarness({
+            readText: async () => {
+                readCount++;
+                return '# 再試行';
+            },
+            writeText: async () => {
+                attempts++;
+                if (attempts === 1) {
+                    throw new Error('write failed');
+                }
+            }
+        });
+
+        await harness.controller.start();
+        await harness.controller.copyConvertedText();
+        await harness.controller.copyConvertedText();
+
+        assert.strictEqual(readCount, 1);
+        assert.deepStrictEqual(harness.calls.writes, ['* 再試行', '* 再試行']);
+        assert.deepStrictEqual(harness.calls.copyErrors, [
+            'クリップボードへの書き込みに失敗しました。ブラウザの権限を確認してください。'
+        ]);
+        assert.strictEqual(harness.calls.successes, 1);
+        assert.deepStrictEqual(harness.calls.copying, [true, false, true, false]);
+    });
 }
 
 main().catch(() => {
