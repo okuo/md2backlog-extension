@@ -82,6 +82,7 @@ src/
 ├── manifest.json    # 拡張機能の設定
 ├── popup.html       # ポップアップUI
 ├── popup.js         # UI制御ロジック
+├── popup-controller.js  # クリップボードと変換処理の制御
 ├── converter.js     # Markdown変換ロジック
 └── icon*.png        # アイコンファイル
 
@@ -89,6 +90,9 @@ tests/
 ├── test-manifest-validation.js  # manifest.json バリデーション
 ├── test-backlog-compliance.js   # Backlog記法準拠テスト
 ├── test-lang-support.js         # コードブロック言語サポートテスト
+├── test-popup-controller.js     # ポップアップ制御ロジックのテスト
+├── test-popup-markup.js         # ポップアップHTML構造のテスト
+├── test-popup-view.js           # ポップアップ表示状態のテスト
 └── test-converter.js            # 変換ロジックのサンプル確認
 ```
 
