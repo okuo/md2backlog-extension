@@ -8,6 +8,7 @@
 - 機能Pull Request: https://github.com/okuo/md2backlog-extension/pull/2
 - main向けPull Request: https://github.com/okuo/md2backlog-extension/pull/1
 - 配布パッケージ: `dist/md2backlog-extension-v1.1.0.zip`
+- SHA-256: `c8d540d03e32d0f448989cf0357b0a1537aba245b72c4bd1179ec324b9b9b93c`
 
 ## v1.1.0のリリース内容
 
