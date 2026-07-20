@@ -4,12 +4,12 @@
 
 **拡張機能名**: Markdown to Backlog Converter
 **短縮名**: MD2Backlog
-**バージョン**: 1.0.3
+**バージョン**: 1.1.0
 **カテゴリ**: 開発ツール / 生産性向上
 
 ## 簡単な説明（132文字以内）
 
-ChatGPTなどのMarkdown出力をBacklog記法に一瞬で変換。クリップボードから自動取得・変換し、そのままBacklogに貼り付け可能。
+ChatGPTなどのMarkdown出力をBacklog記法へ即時変換。変換前後を左右で比較し、内容を確認してから変換結果だけをコピーできます。
 
 ## 詳細な説明
 
@@ -23,9 +23,9 @@ ChatGPTやGitHubなどのMarkdown形式のテキストを、Backlog記法に簡�
 • Markdown記法に慣れているがBacklogも使う必要がある
 
 **主な機能**
-✅ ワンクリックで変換
-✅ クリップボードから自動取得
-✅ 変換前のテキストに戻す機能
+✅ ポップアップを開くと即時変換
+✅ MarkdownとBacklog記法を左右で比較
+✅ 確認後に変換結果だけをコピー
 ✅ プライバシー重視（外部通信なし）
 
 **対応する変換**
@@ -38,8 +38,9 @@ ChatGPTやGitHubなどのMarkdown形式のテキストを、Backlog記法に簡�
 **使い方**
 1. Markdownテキストをコピー
 2. 拡張機能アイコンをクリック
-3. 「変換実行」ボタンをクリック
-4. Backlogに貼り付け
+3. 変換前と変換後を確認
+4. 「変換結果をコピー」をクリック
+5. Backlogに貼り付け
 
 ### 英語版（English）
 
@@ -51,9 +52,9 @@ Convert Markdown text from ChatGPT, GitHub, and other sources to Backlog notatio
 • Anyone who needs to convert Markdown to Backlog format
 
 **Key Features**
-✅ One-click conversion
-✅ Automatic clipboard detection
-✅ Undo functionality
+✅ Instant preview when the popup opens
+✅ Side-by-side Markdown and Backlog comparison
+✅ Explicit copy after reviewing the result
 ✅ Privacy-focused (no external connections)
 
 **Supported Conversions**
@@ -66,15 +67,16 @@ Convert Markdown text from ChatGPT, GitHub, and other sources to Backlog notatio
 **How to Use**
 1. Copy Markdown text
 2. Click extension icon
-3. Click "Convert" button
-4. Paste into Backlog
+3. Review the source and converted result
+4. Click "Copy Converted Text"
+5. Paste into Backlog
 
 ## スクリーンショット用の説明
 
-1. **メイン画面**: Markdown変換前の初期画面
-2. **変換完了画面**: 変換成功後の画面（元に戻すボタン表示）
-3. **使用例**: ChatGPTの出力をBacklogに貼り付ける例
-4. **対応記法一覧**: 変換対応表の表示
+1. **左右比較プレビュー**: Markdownの原文とBacklog記法の変換結果を同時に確認
+2. **コピー完了画面**: 変換結果をクリップボードへコピーした状態
+3. **使用例**: ChatGPTの出力を確認してBacklogへ貼り付ける例
+4. **対応記法一覧**: 変換に対応するMarkdown記法の一覧
 
 ## プライバシーポリシーのURL
 
